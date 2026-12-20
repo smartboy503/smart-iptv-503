@@ -1,12 +1,14 @@
 {
   "name": "Smart IPTV 503",
   "short_name": "IPTV 503",
+  "description": "Reproductor PWA de listas M3U en español y canales en vivo para Smart IPTV 503.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#0b1220",
   "theme_color": "#0b1220",
+  "id": "/smart-iptv-503/",
   "icons": [
     {
       "src": "./icon.png",
