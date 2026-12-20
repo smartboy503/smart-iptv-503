@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1220" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
+  <link rel="stylesheet" href="./style.css" />
+  <title>Smart IPTV 503</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="./icon.png" alt="Smart IPTV 503" class="brand-logo" onerror="this.style.display='none'" />
+      <div>
+        <div class="brand-title">Smart IPTV 503</div>
+        <div class="brand-sub">El Salvador · Múltiples listas M3U</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="btn-toggle-menu" class="btn-ghost" type="button">Listas</button>
+      <button id="btn-fs" class="btn-ghost" type="button">Pantalla</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="player-area">
+      <div class="video-wrap">
+        <video id="video" controls playsinline preload="metadata"></video>
+        <div id="status-badge" class="status-badge" style="display:none;"></div>
+      </div>
+
+      <div class="now-playing">
+        <img id="now-logo" alt="" style="display:none;" />
+        <div>
+          <div id="now-title" class="now-title">Selecciona un canal</div>
+          <div id="now-group" class="now-group">Smart IPTV 503</div>
+        </div>
+      </div>
+    </section>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="playlist-manager">
+        <div class="playlist-row">
+          <select id="playlist-select" class="playlist-select" aria-label="Listas guardadas"></select>
+          <button id="btn-delete-playlist" class="btn-danger" type="button" title="Borrar lista actual">Borrar</button>
+        </div>
+
+        <div class="playlist-add">
+          <input type="text" id="playlist-name" placeholder="Nombre (ej. ENT, Comedia 503)" />
+          <input type="url" id="m3u-url" placeholder="https://raw.githubusercontent.com/.../lista.m3u" />
+          <button id="btn-add-playlist" class="btn-primary" type="button">+ Agregar lista</button>
+        </div>
+      </div>
+
+      <div class="search-wrap">
+        <input type="search" id="search-input" placeholder="Buscar canal..." autocomplete="off" />
+      </div>
+
+      <div id="categories" class="categories"></div>
+
+      <div class="channels-header">
+        <span id="current-category">Todos</span>
+        <span id="channel-count">0 canales</span>
+      </div>
+
+      <div id="channels" class="channels"></div>
+    </aside>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
