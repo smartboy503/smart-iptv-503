@@ -210,12 +210,13 @@
       background: #000;
       min-width: 0;
       min-height: 0;
+      overflow: hidden;
     }
 
     video {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       background: #000;
     }
 
@@ -269,6 +270,20 @@
     .player-wrap:-webkit-full-screen {
       width: 100vw;
       height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #000;
+    }
+
+    .player-wrap:fullscreen video,
+    .player-wrap:-webkit-full-screen video,
+    video:fullscreen,
+    video:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      max-width: 100vw;
+      max-height: 100vh;
+      object-fit: cover;
     }
 
     .modal-backdrop {
@@ -381,7 +396,7 @@
         <button id="fsExitBtn" class="primary" type="button">Salir FC</button>
       </div>
 
-      <video id="video" controls playsinline autoplay></video>
+      <video id="video" controls playsinline webkit-playsinline autoplay></video>
       <div class="status-bar" id="statusBar">Listo</div>
     </main>
   </div>
@@ -395,7 +410,7 @@
       </label>
       <label>
         Enlace IPTV (.m3u / .m3u8 / raw)
-        <input id="newListUrl" type="url" placeholder="https://pastebin.com/raw/..." />
+        <input id="newListUrl" type="url" placeholder="https://iptv-org.github.io/iptv/languages/spa.m3u" />
       </label>
       <label>
         O pega aquí el contenido M3U / "Nombre | URL | Categoría"
@@ -410,11 +425,16 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "smart_iptv_503_playlists_v4";
-    const ACTIVE_KEY = "smart_iptv_503_active_v4";
+    const STORAGE_KEY = "smart_iptv_503_playlists_v6";
+    const ACTIVE_KEY = "smart_iptv_503_active_v6";
 
-    // Listas por defecto (agrega tu segundo enlace en url o pega su contenido en raw)
     const DEFAULT_PLAYLISTS = [
+      {
+        id: "default-iptv-org-spa",
+        name: "IPTV-ORG Español (SPA)",
+        url: "https://iptv-org.github.io/iptv/languages/spa.m3u",
+        raw: ""
+      },
       {
         id: "default-pastebin-wsastx6a",
         name: "Lista Pastebin (wsASTX6a)",
@@ -514,13 +534,24 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.m
       return parsed;
     }
 
+    async function fetchTextWithFallback(url) {
+      try {
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return await res.text();
+      } catch {
+        const proxy = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+        const res2 = await fetch(proxy, { cache: "no-store" });
+        if (!res2.ok) throw new Error("Proxy HTTP " + res2.status);
+        return await res2.text();
+      }
+    }
+
     async function ensurePlaylistContent(pl) {
       if (pl.raw && pl.raw.trim()) return pl.raw;
       if (!pl.url) return "";
       try {
-        const res = await fetch(pl.url);
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const text = await res.text();
+        const text = await fetchTextWithFallback(pl.url);
         pl.raw = text;
         savePlaylists();
         return text;
@@ -576,7 +607,7 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.m
 
       channelListEl.innerHTML = "";
       if (!filtered.length) {
-        channelListEl.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;line-height:1.5;">No hay canales cargados en esta lista. Si el enlace externo bloquea CORS, usa <strong>+ Agregar lista</strong> y pega su contenido.</div>`;
+        channelListEl.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;line-height:1.5;">No hay canales cargados en esta lista. Si el enlace externo falla, usa <strong>+ Agregar lista</strong> y pega su contenido.</div>`;
         return;
       }
 
@@ -655,7 +686,7 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.m
     function bumpOverlay() {
       playerWrap.classList.remove("hide-overlay");
       clearTimeout(hideOverlayTimer);
-      if (document.fullscreenElement) {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
         hideOverlayTimer = setTimeout(() => playerWrap.classList.add("hide-overlay"), 4500);
       }
     }
@@ -663,7 +694,8 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.m
     playerWrap.addEventListener("mousemove", bumpOverlay);
     playerWrap.addEventListener("touchstart", bumpOverlay, { passive: true });
     document.addEventListener("fullscreenchange", () => {
-      fsExitBtn.style.display = document.fullscreenElement ? "inline-flex" : "none";
+      const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      fsExitBtn.style.display = active ? "inline-flex" : "none";
       bumpOverlay();
     });
     fsExitBtn.style.display = "none";
@@ -727,11 +759,9 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.m
       if (!raw && url) {
         statusBar.textContent = "Descargando lista...";
         try {
-          const res = await fetch(url);
-          if (!res.ok) throw new Error("HTTP " + res.status);
-          raw = await res.text();
+          raw = await fetchTextWithFallback(url);
         } catch {
-          statusBar.textContent = "CORS bloqueó la descarga automática. Pega el contenido M3U en el cuadro.";
+          statusBar.textContent = "No se pudo descargar la lista. Pega el contenido M3U en el cuadro.";
           return;
         }
       }
@@ -757,8 +787,13 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.m
 
     fullscreenBtn.addEventListener("click", async () => {
       try {
-        if (!document.fullscreenElement) await playerWrap.requestFullscreen();
-        else await document.exitFullscreen();
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          if (playerWrap.requestFullscreen) await playerWrap.requestFullscreen();
+          else if (playerWrap.webkitRequestFullscreen) playerWrap.webkitRequestFullscreen();
+        } else {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
       } catch {
         statusBar.textContent = "Pantalla completa no disponible en este navegador.";
       }
@@ -766,6 +801,7 @@ https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.m
 
     fsExitBtn.addEventListener("click", async () => {
       if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
     });
 
     loadPlaylists();
