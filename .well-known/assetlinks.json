@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.smartboy503.twa",
+      "sha256_cert_fingerprints": [
+        "74:E3:40:35:F6:B7:70:22:82:05:FC:00:A0:C6:AF:47:9F:3F:24:11:B4:56:AE:48:8C:49:E8:69:F6:EC:B6:C4"
+      ]
+    }
+  }
+]
