@@ -30,7 +30,7 @@
   <main class="layout">
     <section class="player-area">
       <div class="video-wrap">
-        <video id="video" controls playsinline preload="metadata"></video>
+        <video id="video" playsinline preload="metadata"></video>
         <div id="status-badge" class="status-badge" style="display:none;"></div>
       </div>
 
@@ -49,12 +49,12 @@
           <select id="playlist-select" class="playlist-select" aria-label="Listas guardadas"></select>
           <button id="btn-delete-playlist" class="btn-danger" type="button" title="Borrar lista actual">Borrar</button>
         </div>
+      </div>
 
-        <div class="playlist-add">
-          <input type="text" id="playlist-name" placeholder="Nombre (ej. ENT, Comedia 503)" />
-          <input type="url" id="m3u-url" placeholder="https://raw.githubusercontent.com/.../lista.m3u" />
-          <button id="btn-add-playlist" class="btn-primary" type="button">+ Agregar lista</button>
-        </div>
+      <div class="playlist-add">
+        <input type="text" id="playlist-name" placeholder="Nombre (ej. ENT, Comedia 503)" />
+        <input type="url" id="m3u-url" placeholder="https://raw.githubusercontent.com/.../lista.m3u" />
+        <button id="btn-add-playlist" class="btn-primary" type="button">+ Agregar lista</button>
       </div>
 
       <div class="search-wrap">
@@ -74,5 +74,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <script src="./app.js"></script>
+  <script src="./player.js"></script>
 </body>
 </html>
