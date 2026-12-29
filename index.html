@@ -2,22 +2,21 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Smart IPTV 503</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     :root {
-      --bg: #121214;
-      --surface: #1b1d22;
-      --surface-2: #252830;
-      --surface-3: #313642;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #22c55e;
-      --accent-ink: #052e16;
+      --bg: #000000;
+      --surface: #090c0a;
+      --surface-2: #121714;
+      --surface-3: #1b241e;
+      --text: #eafff2;
+      --muted: #8fb89e;
+      --accent: #00ff66;
+      --accent-ink: #000000;
       --danger: #ef4444;
-      --warn: #f59e0b;
-      --border: rgba(255, 255, 255, 0.1);
+      --border: rgba(0, 255, 102, 0.24);
       --radius: 12px;
     }
 
@@ -28,12 +27,13 @@
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .app {
       display: grid;
       grid-template-columns: 400px 1fr;
-      grid-template-rows: 58px 1fr 56px;
+      grid-template-rows: 56px 1fr 58px;
       height: 100dvh;
       width: 100%;
       overflow: hidden;
@@ -44,17 +44,17 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 0 14px;
-      background: #16181d;
+      gap: 8px;
+      padding: 0 12px;
+      background: #040605;
       border-bottom: 1px solid var(--border);
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 9px;
-      font-size: 16px;
+      gap: 8px;
+      font-size: 15px;
       font-weight: 800;
       white-space: nowrap;
     }
@@ -67,29 +67,23 @@
     }
     .brand span { color: var(--accent); }
 
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
+    .header-actions { display: flex; align-items: center; gap: 6px; }
 
     button, select, input, textarea {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 11px;
+      padding: 7px 10px;
       font-size: 13px;
       outline: none;
       font-family: inherit;
     }
-
-    button { cursor: pointer; font-weight: 600; white-space: nowrap; }
+    button { cursor: pointer; font-weight: 700; white-space: nowrap; }
     button:hover { background: var(--surface-3); }
     button.primary { background: var(--accent); color: var(--accent-ink); border: none; font-weight: 800; }
-    button.danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
-    button.ghost-active { background: rgba(34, 197, 94, 0.18); border-color: var(--accent); color: #bbf7d0; }
+    button.danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border-color: rgba(239, 68, 68, 0.42); }
+    button.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
     .sidebar {
       display: flex;
@@ -105,11 +99,10 @@
       gap: 8px;
       padding: 10px;
       border-bottom: 1px solid var(--border);
+      background: #060907;
     }
-
     .row { display: flex; gap: 6px; align-items: center; }
-    .row > select { flex: 1; min-width: 0; }
-    .field-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 700; }
+    .row > select, .row > input { flex: 1; min-width: 0; }
 
     .channel-list {
       flex: 1;
@@ -119,7 +112,6 @@
       flex-direction: column;
       gap: 8px;
     }
-
     .channel-list.grid-view {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -137,25 +129,25 @@
       text-align: left;
       width: 100%;
     }
-    .channel-list.grid-view .channel { flex-direction: column; align-items: flex-start; gap: 7px; }
-    .channel.active { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.55); }
-    .channel.failed { border-left: 3px solid var(--danger); opacity: 0.78; }
+    .channel-list.grid-view .channel { flex-direction: column; align-items: stretch; gap: 7px; }
+    .channel.active { background: rgba(0, 255, 102, 0.15); border-color: var(--accent); }
+    .channel.failed { border-left: 3px solid var(--danger); opacity: 0.8; }
 
     .logo {
-      width: 52px;
-      height: 38px;
+      width: 56px;
+      height: 40px;
       border-radius: 7px;
       object-fit: contain;
-      background: #0e1014;
+      background: #000;
       border: 1px solid var(--border);
       flex-shrink: 0;
     }
     .channel-list.grid-view .logo { width: 100%; height: 64px; }
 
-    .meta { min-width: 0; width: 100%; flex: 1; }
+    .meta { min-width: 0; flex: 1; }
     .name { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sub { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; color: var(--muted); flex-wrap: wrap; }
-    .badge { padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #d1d5db; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .badge { padding: 1px 6px; border-radius: 999px; background: rgba(0, 255, 102, 0.14); color: var(--accent); }
     .badge.err { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
 
     .player-wrap {
@@ -168,7 +160,7 @@
       overflow: hidden;
     }
 
-    video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+    video { width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
 
     .overlay-bar {
       position: absolute;
@@ -180,7 +172,7 @@
       gap: 6px;
       padding: 8px 10px;
       border-radius: 12px;
-      background: rgba(18, 18, 20, 0.88);
+      background: rgba(0, 0, 0, 0.88);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       z-index: 20;
@@ -188,34 +180,40 @@
       transition: opacity 0.25s ease;
     }
     .player-wrap.hide-overlay .overlay-bar { opacity: 0; pointer-events: none; }
-    .overlay-bar select { max-width: 220px; min-width: 110px; flex: 1; }
+    .overlay-bar select { max-width: 220px; min-width: 105px; flex: 1; }
 
-    .status-bar {
-      position: absolute;
-      left: 10px;
-      right: 10px;
-      bottom: 10px;
+    .status-bar, #statusBar { display: none !important; }
+
+    .lists-view, .config-view {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      overflow-y: auto;
+      background: var(--surface);
+      min-height: 0;
+    }
+    .lists-view.open, .config-view.open { display: flex; }
+
+    .list-card {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(18, 18, 20, 0.9);
+      padding: 12px;
+      border-radius: var(--radius);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      padding: 8px 12px;
-      border-radius: 10px;
-      font-size: 12px;
-      z-index: 15;
       flex-wrap: wrap;
     }
-    .status-bar.is-error { border-color: rgba(239, 68, 68, 0.65); background: rgba(46, 16, 20, 0.94); }
-    .status-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .status-actions { display: flex; gap: 6px; flex-shrink: 0; }
+    .list-card.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+    .list-actions { display: flex; gap: 6px; }
 
     .bottom-nav {
       grid-column: 1 / -1;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      background: #16181d;
+      background: #040605;
       border-top: 1px solid var(--border);
     }
     .bottom-nav button {
@@ -224,20 +222,33 @@
       background: transparent;
       color: var(--muted);
       font-size: 12px;
+      padding: 6px 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .bottom-nav button.active {
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.05);
-      border-top: 2px solid var(--accent);
-    }
+    .bottom-nav button.active { color: var(--accent-ink); background: var(--accent); font-weight: 800; }
 
     .player-wrap:fullscreen,
-    .player-wrap:-webkit-full-screen { width: 100vw; height: 100vh; }
+    .player-wrap:-webkit-full-screen {
+      width: 100vw !important;
+      height: 100vh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #000 !important;
+    }
+    .player-wrap:fullscreen video,
+    .player-wrap:-webkit-full-screen video {
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      object-fit: cover !important;
+    }
 
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
+      background: rgba(0, 0, 0, 0.85);
       display: none;
       align-items: center;
       justify-content: center;
@@ -259,16 +270,25 @@
       overflow-y: auto;
     }
     .modal label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-    .modal textarea { min-height: 130px; font-family: ui-monospace, monospace; font-size: 12px; }
+    .modal textarea { min-height: 120px; font-family: ui-monospace, monospace; font-size: 12px; }
     .modal-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
     @media (max-width: 860px) {
+      header { min-height: 54px; padding: 6px 10px; }
+      .brand { font-size: 13px; }
+      .btn-label { display: none; }
       .app {
         grid-template-columns: 1fr;
-        grid-template-rows: 56px 34dvh 1fr 56px;
+        grid-template-rows: 54px 31dvh 1fr 54px;
       }
-      .sidebar { grid-row: 3; border-right: none; border-top: 1px solid var(--border); }
       .player-wrap { grid-row: 2; }
+      .sidebar, .lists-view, .config-view {
+        grid-column: 1;
+        grid-row: 3;
+        border-right: none;
+        border-top: 1px solid var(--border);
+      }
+      .sidebar.mobile-hidden { display: none; }
       .bottom-nav { grid-row: 4; }
     }
   </style>
@@ -278,31 +298,24 @@
     <header>
       <div class="brand"><span class="dot"></span>SMART IPTV <span>503</span></div>
       <div class="header-actions">
-        <button id="toggleViewBtn" type="button" title="Cambiar entre lista y cuadrícula">⊞ Vista</button>
-        <button id="openAddModalBtn" type="button">+ Lista</button>
-        <button id="fullscreenBtn" class="primary" type="button">Pantalla completa</button>
+        <button id="toggleViewBtn" type="button" title="Lista o cuadrícula">⊞ <span class="btn-label">Vista</span></button>
+        <button id="openAddModalBtn" type="button" title="Agregar lista">＋ <span class="btn-label">Lista</span></button>
+        <button id="fullscreenBtn" class="primary" type="button">⛶ <span class="btn-label">Pantalla completa</span></button>
       </div>
     </header>
 
     <aside class="sidebar" id="sidebar">
       <div class="controls">
-        <div class="field-label">Listas IPTV</div>
         <div class="row">
           <select id="playlistSelect"></select>
-          <button id="deletePlaylistBtn" class="danger" type="button">Eliminar</button>
+          <button id="hideFailedBtn" type="button" title="Ocultar fallos">⊘</button>
         </div>
-
-        <div class="field-label">Categoría y búsqueda</div>
-        <select id="groupSelect"><option value="ALL">Todas las categorías</option></select>
         <div class="row">
-          <input id="searchInput" type="search" placeholder="Buscar canal..." style="flex:1;min-width:0;" />
-          <button id="hideFailedBtn" type="button" title="Ocultar canales que fallaron en web">Ocultar fallos</button>
+          <select id="groupSelect"><option value="ALL">Todas las categorías</option></select>
+          <input id="searchInput" type="search" placeholder="Buscar canal..." />
         </div>
-
-        <div class="field-label">Seleccionar canal</div>
         <select id="channelDropdown"><option value="">Selecciona un canal...</option></select>
       </div>
-
       <div class="channel-list" id="channelList"></div>
     </aside>
 
@@ -314,18 +327,36 @@
         <select id="fsChannelSelect"></select>
         <button id="fsExitBtn" class="primary" type="button">Salir FC</button>
       </div>
-
       <video id="video" controls playsinline webkit-playsinline autoplay></video>
+    </main>
 
-      <div class="status-bar" id="statusBar">
-        <span class="status-text" id="statusText">Listo</span>
-        <div class="status-actions">
-          <button id="retryBtn" type="button" style="display:none;">Reintentar</button>
-          <button id="copyUrlBtn" type="button" style="display:none;">Copiar URL</button>
-          <button id="openExternalBtn" class="primary" type="button" style="display:none;">App externa</button>
+    <section class="lists-view" id="listsView">
+      <div class="row" style="justify-content:space-between;">
+        <strong style="color:var(--accent);font-size:14px;">LISTAS IPTV</strong>
+        <div class="row">
+          <button id="listsRefreshBtn" type="button">↻ Recargar</button>
+          <button id="listsAddBtn" class="primary" type="button">＋ Agregar lista</button>
         </div>
       </div>
-    </main>
+      <div id="listsCards" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <section class="config-view" id="configView">
+      <div class="list-card">
+        <div>
+          <div class="name">Historial de fallos en web</div>
+          <div class="sub">Limpia los canales marcados como error para volver a probarlos.</div>
+        </div>
+        <button id="clearErrorsBtn" class="primary" type="button">Limpiar</button>
+      </div>
+      <div class="list-card">
+        <div>
+          <div class="name">Restaurar listas por defecto</div>
+          <div class="sub">Agrega de vuelta las listas base sin borrar las tuyas.</div>
+        </div>
+        <button id="restoreDefaultsBtn" type="button">Restaurar</button>
+      </div>
+    </section>
 
     <nav class="bottom-nav">
       <button id="navCurrent" class="active" type="button">Canal actual</button>
@@ -337,11 +368,10 @@
   <div class="modal-backdrop" id="addModal">
     <div class="modal">
       <h2>Agregar lista IPTV</h2>
-      <label>Nombre de la lista<input id="newListName" type="text" placeholder="Ej. TV Español" /></label>
-      <label>Enlace IPTV (.m3u / .m3u8 / raw)<input id="newListUrl" type="url" placeholder="https://iptv-org.github.io/iptv/languages/spa.m3u" /></label>
+      <label>Nombre de la lista<input id="newListName" type="text" placeholder="Ej. 40 MEDIA GROUP ENT" /></label>
+      <label>Enlace IPTV (.m3u / .m3u8 / raw)<input id="newListUrl" type="url" placeholder="https://pastebin.com/raw/..." /></label>
       <label>O pega aquí el contenido M3U<textarea id="newListRaw" placeholder="#EXTM3U..."></textarea></label>
       <div class="modal-actions">
-        <button id="restoreDefaultsBtn" type="button">Restaurar por defecto</button>
         <button id="closeModalBtn" type="button">Cancelar</button>
         <button id="saveListBtn" class="primary" type="button">Guardar lista</button>
       </div>
@@ -349,12 +379,13 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "smart_iptv_503_playlists_v6";
-    const ACTIVE_KEY = "smart_iptv_503_active_v6";
+    const STORAGE_KEY = "smart_iptv_503_playlists_v9";
+    const ACTIVE_KEY = "smart_iptv_503_active_v9";
+    const STARTUP_PLAYLIST_ID = "default-iptv-org-spa";
 
     const DEFAULT_PLAYLISTS = [
       { id: "default-iptv-org-spa", name: "IPTV-ORG Español (SPA)", url: "https://iptv-org.github.io/iptv/languages/spa.m3u", raw: "" },
-      { id: "default-pastebin-wsastx6a", name: "Lista Pastebin (wsASTX6a)", url: "https://pastebin.com/raw/wsASTX6a", raw: "" },
+      { id: "default-pastebin-wsastx6a", name: "40 MEDIA GROUP ENT", url: "https://pastebin.com/raw/wsASTX6a", raw: "" },
       {
         id: "default-respaldo-503", name: "Lista Respaldo 503", url: "",
         raw: `#EXTM3U\n#EXTINF:-1 tvg-logo="" group-title="Demo",Canal Demo HLS\nhttps://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8\n#EXTINF:-1 tvg-logo="" group-title="Películas",Big Buck Bunny MP4\nhttps://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4`
@@ -364,22 +395,19 @@
     const video = document.getElementById("video");
     const playerWrap = document.getElementById("playerWrap");
     const sidebar = document.getElementById("sidebar");
-    const statusBar = document.getElementById("statusBar");
-    const statusText = document.getElementById("statusText");
-    const retryBtn = document.getElementById("retryBtn");
-    const copyUrlBtn = document.getElementById("copyUrlBtn");
-    const openExternalBtn = document.getElementById("openExternalBtn");
+    const listsView = document.getElementById("listsView");
+    const configView = document.getElementById("configView");
+    const listsCards = document.getElementById("listsCards");
+    const channelListEl = document.getElementById("channelList");
 
     const playlistSelect = document.getElementById("playlistSelect");
     const fsPlaylistSelect = document.getElementById("fsPlaylistSelect");
-    const deletePlaylistBtn = document.getElementById("deletePlaylistBtn");
     const groupSelect = document.getElementById("groupSelect");
     const searchInput = document.getElementById("searchInput");
     const hideFailedBtn = document.getElementById("hideFailedBtn");
     const toggleViewBtn = document.getElementById("toggleViewBtn");
     const channelDropdown = document.getElementById("channelDropdown");
     const fsChannelSelect = document.getElementById("fsChannelSelect");
-    const channelListEl = document.getElementById("channelList");
 
     const prevChannelBtn = document.getElementById("prevChannelBtn");
     const nextChannelBtn = document.getElementById("nextChannelBtn");
@@ -392,9 +420,12 @@
 
     const addModal = document.getElementById("addModal");
     const openAddModalBtn = document.getElementById("openAddModalBtn");
+    const listsAddBtn = document.getElementById("listsAddBtn");
+    const listsRefreshBtn = document.getElementById("listsRefreshBtn");
     const closeModalBtn = document.getElementById("closeModalBtn");
     const saveListBtn = document.getElementById("saveListBtn");
     const restoreDefaultsBtn = document.getElementById("restoreDefaultsBtn");
+    const clearErrorsBtn = document.getElementById("clearErrorsBtn");
     const newListName = document.getElementById("newListName");
     const newListUrl = document.getElementById("newListUrl");
     const newListRaw = document.getElementById("newListRaw");
@@ -403,21 +434,10 @@
     let activePlaylistId = "";
     let channels = [];
     let activeChannelIndex = -1;
-    let currentUrl = "";
     let hls = null;
     let hideOverlayTimer = null;
     let hideFailed = false;
     const failedUrls = new Map();
-
-    function setStatus(msg, { isError = false, url = "" } = {}) {
-      currentUrl = url || currentUrl;
-      statusText.textContent = msg;
-      statusBar.classList.toggle("is-error", isError);
-      const showActions = Boolean(isError && currentUrl);
-      retryBtn.style.display = showActions ? "inline-flex" : "none";
-      copyUrlBtn.style.display = showActions ? "inline-flex" : "none";
-      openExternalBtn.style.display = showActions ? "inline-flex" : "none";
-    }
 
     function loadPlaylists() {
       try {
@@ -427,7 +447,13 @@
         playlists = structuredClone(DEFAULT_PLAYLISTS);
       }
       const savedActive = localStorage.getItem(ACTIVE_KEY);
-      activePlaylistId = playlists.some(p => p.id === savedActive) ? savedActive : playlists[0].id;
+      if (savedActive && playlists.some(p => p.id === savedActive)) {
+        activePlaylistId = savedActive;
+      } else if (playlists.some(p => p.id === STARTUP_PLAYLIST_ID)) {
+        activePlaylistId = STARTUP_PLAYLIST_ID;
+      } else {
+        activePlaylistId = playlists[0].id;
+      }
     }
 
     function savePlaylists() {
@@ -471,17 +497,49 @@
       }
     }
 
-    async function ensurePlaylistContent(pl) {
-      if (pl.raw && pl.raw.trim()) return pl.raw;
-      if (!pl.url) return "";
+    async function ensurePlaylistContent(pl, force = false) {
+      if (!force && pl.raw && pl.raw.trim()) return pl.raw;
+      if (!pl.url) return pl.raw || "";
       try {
         const text = await fetchTextWithFallback(pl.url);
         pl.raw = text;
         savePlaylists();
         return text;
       } catch {
-        return "";
+        return pl.raw || "";
       }
+    }
+
+    function renderListsManager() {
+      listsCards.innerHTML = "";
+      playlists.forEach(pl => {
+        const count = parsePlaylist(pl.raw).length;
+        const card = document.createElement("div");
+        card.className = "list-card" + (pl.id === activePlaylistId ? " active" : "");
+        card.innerHTML = `
+          <div style="min-width:0;flex:1;">
+            <div class="name">${pl.name}</div>
+            <div class="sub">${count ? `${count} canales` : "Enlace"}</div>
+          </div>
+          <div class="list-actions">
+            <button type="button" class="primary use-btn">Usar</button>
+            <button type="button" class="danger del-btn">Eliminar</button>
+          </div>
+        `;
+        card.querySelector(".use-btn").addEventListener("click", async () => {
+          await selectPlaylist(pl.id);
+          openTab("current");
+        });
+        card.querySelector(".del-btn").addEventListener("click", () => {
+          if (playlists.length <= 1) return;
+          playlists = playlists.filter(x => x.id !== pl.id);
+          if (activePlaylistId === pl.id) activePlaylistId = playlists[0].id;
+          savePlaylists();
+          renderPlaylistDropdowns();
+          selectPlaylist(activePlaylistId);
+        });
+        listsCards.appendChild(card);
+      });
     }
 
     function renderPlaylistDropdowns() {
@@ -493,12 +551,13 @@
       }).join("");
       playlistSelect.innerHTML = html;
       fsPlaylistSelect.innerHTML = html;
+      renderListsManager();
     }
 
     function populateGroups() {
       const prev = groupSelect.value;
       const groups = [...new Set(channels.map(c => c.group))].sort((a, b) => a.localeCompare(b));
-      groupSelect.innerHTML = `<option value="ALL">Todas las categorías (${channels.length})</option>`;
+      groupSelect.innerHTML = `<option value="ALL">Todas (${channels.length})</option>`;
       for (const g of groups) {
         const opt = document.createElement("option");
         opt.value = g;
@@ -524,14 +583,14 @@
     function renderChannels() {
       const filtered = getFilteredChannels();
       const optionsHtml = `<option value="">Canal (${filtered.length})...</option>` + filtered
-        .map(({ ch, idx }) => `<option value="${idx}"${idx === activeChannelIndex ? " selected" : ""}>${idx + 1}. ${ch.name} · ${ch.group}</option>`)
+        .map(({ ch, idx }) => `<option value="${idx}"${idx === activeChannelIndex ? " selected" : ""}>${idx + 1}. ${ch.name}</option>`)
         .join("");
       channelDropdown.innerHTML = optionsHtml;
       fsChannelSelect.innerHTML = optionsHtml;
 
       channelListEl.innerHTML = "";
       if (!filtered.length) {
-        channelListEl.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;">No hay canales que coincidan con el filtro.</div>`;
+        channelListEl.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;">Sin canales para este filtro.</div>`;
         return;
       }
 
@@ -558,7 +617,11 @@
     function markFailed(ch, reason) {
       failedUrls.set(ch.url, reason);
       renderChannels();
-      setStatus(`Error de señal (${reason}): ${ch.name}`, { isError: true, url: ch.url });
+    }
+
+    function looksLikeHls(url) {
+      const u = (url || "").toLowerCase();
+      return u.includes(".m3u8") || u.includes("m3u8") || u.includes("/hls/");
     }
 
     function playChannel(index) {
@@ -566,119 +629,117 @@
       const wrappedIndex = ((index % channels.length) + channels.length) % channels.length;
       const ch = channels[wrappedIndex];
       activeChannelIndex = wrappedIndex;
-      currentUrl = ch.url;
       renderChannels();
-      setStatus(`Cargando: ${ch.name}`, { isError: false, url: ch.url });
 
       if (hls) { hls.destroy(); hls = null; }
+      video.removeAttribute("src");
+      video.load();
 
       if (location.protocol === "https:" && ch.url.toLowerCase().startsWith("http://")) {
         markFailed(ch, "HTTP mixto");
         return;
       }
 
-      const isHls = ch.url.toLowerCase().includes(".m3u8");
-      if (isHls && window.Hls && Hls.isSupported()) {
-        hls = new Hls({ enableWorker: true });
+      const tryNative = (reasonOnFail = "No soportado") => {
+        video.src = ch.url;
+        video.play().catch(() => markFailed(ch, reasonOnFail));
+      };
+
+      if (looksLikeHls(ch.url) && window.Hls && Hls.isSupported()) {
+        let retried = false;
+        hls = new Hls({
+          enableWorker: true,
+          manifestLoadingTimeOut: 15000,
+          fragLoadingTimeOut: 20000,
+          maxBufferLength: 20
+        });
         hls.loadSource(ch.url);
         hls.attachMedia(video);
-        hls.on(Hls.Events.MANIFEST_PARSED, () => {
-          video.play().catch(() => {});
-          setStatus(`Reproduciendo: ${ch.name}`, { isError: false, url: ch.url });
-        });
+        hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
         hls.on(Hls.Events.ERROR, (_, data) => {
-          if (data.fatal) {
-            hls.destroy();
-            markFailed(ch, data.type === Hls.ErrorTypes.NETWORK_ERROR ? "Red/CORS" : "Codec/HLS");
+          if (!data.fatal) return;
+          if (!retried && data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            retried = true;
+            hls.startLoad();
+            return;
           }
+          hls.destroy();
+          hls = null;
+          tryNative(data.type === Hls.ErrorTypes.NETWORK_ERROR ? "Red/CORS" : "Codec/HLS");
         });
       } else {
-        video.src = ch.url;
-        video.play().then(() => {
-          setStatus(`Reproduciendo: ${ch.name}`, { isError: false, url: ch.url });
-        }).catch(() => {
-          markFailed(ch, "No soportado");
-        });
+        tryNative("Formato/CORS");
       }
       bumpOverlay();
     }
 
-    async function selectPlaylist(id) {
+    async function selectPlaylist(id, force = false) {
       const pl = playlists.find(p => p.id === id) || playlists[0];
       if (!pl) return;
       activePlaylistId = pl.id;
       activeChannelIndex = -1;
       savePlaylists();
       renderPlaylistDropdowns();
-      setStatus(`Cargando lista: ${pl.name}...`);
 
-      const raw = await ensurePlaylistContent(pl);
+      const raw = await ensurePlaylistContent(pl, force);
       channels = parsePlaylist(raw);
       renderPlaylistDropdowns();
       populateGroups();
       renderChannels();
-      setStatus(channels.length ? `${pl.name}: ${channels.length} canales` : `${pl.name}: sin canales cargados`);
+    }
+
+    function openTab(tab) {
+      [navCurrent, navLists, navConfig].forEach(b => b.classList.remove("active"));
+      listsView.classList.remove("open");
+      configView.classList.remove("open");
+      sidebar.classList.remove("mobile-hidden");
+      sidebar.style.display = "flex";
+
+      if (tab === "current") {
+        navCurrent.classList.add("active");
+      } else if (tab === "lists") {
+        navLists.classList.add("active");
+        sidebar.style.display = "none";
+        sidebar.classList.add("mobile-hidden");
+        listsView.classList.add("open");
+        renderListsManager();
+      } else {
+        navConfig.classList.add("active");
+        sidebar.style.display = "none";
+        sidebar.classList.add("mobile-hidden");
+        configView.classList.add("open");
+      }
     }
 
     function bumpOverlay() {
       playerWrap.classList.remove("hide-overlay");
       clearTimeout(hideOverlayTimer);
       if (document.fullscreenElement || document.webkitFullscreenElement) {
-        hideOverlayTimer = setTimeout(() => playerWrap.classList.add("hide-overlay"), 4500);
+        hideOverlayTimer = setTimeout(() => playerWrap.classList.add("hide-overlay"), 4000);
       }
     }
 
-    function setActiveNav(btn) {
-      [navCurrent, navLists, navConfig].forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-    }
-
-    navCurrent.addEventListener("click", () => {
-      setActiveNav(navCurrent);
-      sidebar.style.display = "flex";
-      playerWrap.scrollIntoView({ behavior: "smooth" });
-    });
-    navLists.addEventListener("click", () => {
-      setActiveNav(navLists);
-      openAddModalBtn.click();
-    });
-    navConfig.addEventListener("click", () => {
-      setActiveNav(navConfig);
-      failedUrls.clear();
-      renderChannels();
-      setStatus("Historial de fallos limpiado.");
-    });
-
-    retryBtn.addEventListener("click", () => {
-      if (activeChannelIndex >= 0) {
-        failedUrls.delete(channels[activeChannelIndex].url);
-        playChannel(activeChannelIndex);
-      }
-    });
-
-    copyUrlBtn.addEventListener("click", async () => {
-      if (!currentUrl) return;
-      try { await navigator.clipboard.writeText(currentUrl); setStatus("URL copiada al portapapeles."); }
-      catch { setStatus(currentUrl); }
-    });
-
-    openExternalBtn.addEventListener("click", () => {
-      if (!currentUrl) return;
-      const scheme = /^https:/i.test(currentUrl) ? "https" : "http";
-      const clean = currentUrl.replace(/^https?:\/\//i, "");
-      location.href = `intent://${clean}#Intent;scheme=${scheme};type=video/*;end`;
-    });
+    navCurrent.addEventListener("click", () => openTab("current"));
+    navLists.addEventListener("click", () => openTab("lists"));
+    navConfig.addEventListener("click", () => openTab("config"));
 
     hideFailedBtn.addEventListener("click", () => {
       hideFailed = !hideFailed;
-      hideFailedBtn.classList.toggle("ghost-active", hideFailed);
+      hideFailedBtn.classList.toggle("active", hideFailed);
       renderChannels();
     });
 
     toggleViewBtn.addEventListener("click", () => {
       const isGrid = channelListEl.classList.toggle("grid-view");
-      toggleViewBtn.textContent = isGrid ? "☰ Lista" : "⊞ Vista";
+      toggleViewBtn.classList.toggle("active", isGrid);
     });
+
+    clearErrorsBtn.addEventListener("click", () => {
+      failedUrls.clear();
+      renderChannels();
+    });
+
+    listsRefreshBtn.addEventListener("click", () => selectPlaylist(activePlaylistId, true));
 
     playerWrap.addEventListener("mousemove", bumpOverlay);
     playerWrap.addEventListener("touchstart", bumpOverlay, { passive: true });
@@ -689,12 +750,6 @@
     });
     fsExitBtn.style.display = "none";
 
-    document.addEventListener("keydown", e => {
-      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-      if (e.key === "ArrowRight") playChannel(activeChannelIndex + 1);
-      if (e.key === "ArrowLeft") playChannel(activeChannelIndex - 1);
-    });
-
     playlistSelect.addEventListener("change", () => selectPlaylist(playlistSelect.value));
     fsPlaylistSelect.addEventListener("change", () => selectPlaylist(fsPlaylistSelect.value));
     channelDropdown.addEventListener("change", () => { if (channelDropdown.value !== "") playChannel(Number(channelDropdown.value)); });
@@ -703,48 +758,45 @@
     prevChannelBtn.addEventListener("click", () => playChannel(activeChannelIndex - 1));
     nextChannelBtn.addEventListener("click", () => playChannel(activeChannelIndex + 1));
 
-    deletePlaylistBtn.addEventListener("click", () => {
-      if (playlists.length <= 1) return setStatus("Debe quedar al menos una lista.");
-      const pl = playlists.find(p => p.id === activePlaylistId);
-      playlists = playlists.filter(p => p.id !== activePlaylistId);
-      activePlaylistId = playlists[0].id;
-      savePlaylists();
-      selectPlaylist(activePlaylistId);
-      if (pl) setStatus(`Eliminada: ${pl.name}`);
-    });
-
-    openAddModalBtn.addEventListener("click", () => {
+    function openAddModal() {
       newListName.value = ""; newListUrl.value = ""; newListRaw.value = "";
       addModal.classList.add("open");
-    });
+    }
+    openAddModalBtn.addEventListener("click", openAddModal);
+    listsAddBtn.addEventListener("click", openAddModal);
     closeModalBtn.addEventListener("click", () => addModal.classList.remove("open"));
     addModal.addEventListener("click", e => { if (e.target === addModal) addModal.classList.remove("open"); });
 
     restoreDefaultsBtn.addEventListener("click", () => {
       const ids = new Set(playlists.map(p => p.id));
       for (const def of DEFAULT_PLAYLISTS) if (!ids.has(def.id)) playlists.unshift(structuredClone(def));
-      activePlaylistId = DEFAULT_PLAYLISTS[0].id;
+      activePlaylistId = STARTUP_PLAYLIST_ID;
       savePlaylists();
-      addModal.classList.remove("open");
       selectPlaylist(activePlaylistId);
+      openTab("lists");
     });
 
     saveListBtn.addEventListener("click", async () => {
       const name = newListName.value.trim() || `Lista ${playlists.length + 1}`;
       const url = newListUrl.value.trim();
-      let raw = newListRaw.value.trim();
-      if (!raw && url) {
-        setStatus("Descargando lista...");
-        try { raw = await fetchTextWithFallback(url); }
-        catch { return setStatus("No se pudo descargar. Pega el contenido M3U.", { isError: true }); }
-      }
-      if (!raw && !url) return setStatus("Ingresa un enlace o pega el contenido.", { isError: true });
+      const raw = newListRaw.value.trim();
+      if (!raw && !url) return;
+
       const id = "custom-" + Date.now();
-      playlists.push({ id, name, url, raw });
+      const nueva = { id, name, url, raw };
+      playlists.push(nueva);
       activePlaylistId = id;
       savePlaylists();
+      renderPlaylistDropdowns();
       addModal.classList.remove("open");
-      selectPlaylist(id);
+
+      if (!raw && url) {
+        try {
+          nueva.raw = await fetchTextWithFallback(url);
+          savePlaylists();
+        } catch {}
+      }
+      await selectPlaylist(id);
     });
 
     groupSelect.addEventListener("change", renderChannels);
@@ -755,13 +807,14 @@
         if (!document.fullscreenElement && !document.webkitFullscreenElement) {
           if (playerWrap.requestFullscreen) await playerWrap.requestFullscreen();
           else if (playerWrap.webkitRequestFullscreen) playerWrap.webkitRequestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("landscape").catch(() => {});
+          }
         } else {
           if (document.exitFullscreen) await document.exitFullscreen();
           else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
         }
-      } catch {
-        setStatus("Pantalla completa no disponible en este navegador.", { isError: true });
-      }
+      } catch {}
     });
 
     fsExitBtn.addEventListener("click", async () => {
