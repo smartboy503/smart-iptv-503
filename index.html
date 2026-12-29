@@ -195,6 +195,18 @@
     }
     .lists-view.open, .config-view.open { display: flex; }
 
+    .toast-inline {
+      font-size: 12px;
+      color: var(--accent);
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(0, 255, 102, 0.12);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .toast-inline.show { display: block; }
+    .toast-inline.err { color: #fca5a5; background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.45); }
+
     .list-card {
       display: flex;
       align-items: center;
@@ -338,6 +350,7 @@
           <button id="listsAddBtn" class="primary" type="button">＋ Agregar lista</button>
         </div>
       </div>
+      <div class="toast-inline" id="listsToast"></div>
       <div id="listsCards" style="display:flex;flex-direction:column;gap:8px;"></div>
     </section>
 
@@ -371,6 +384,7 @@
       <label>Nombre de la lista<input id="newListName" type="text" placeholder="Ej. 40 MEDIA GROUP ENT" /></label>
       <label>Enlace IPTV (.m3u / .m3u8 / raw)<input id="newListUrl" type="url" placeholder="https://pastebin.com/raw/..." /></label>
       <label>O pega aquí el contenido M3U<textarea id="newListRaw" placeholder="#EXTM3U..."></textarea></label>
+      <div class="toast-inline" id="modalToast"></div>
       <div class="modal-actions">
         <button id="closeModalBtn" type="button">Cancelar</button>
         <button id="saveListBtn" class="primary" type="button">Guardar lista</button>
@@ -379,9 +393,10 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "smart_iptv_503_playlists_v9";
-    const ACTIVE_KEY = "smart_iptv_503_active_v9";
+    const STORAGE_KEY = "smart_iptv_503_playlists_v12";
+    const ACTIVE_KEY = "smart_iptv_503_active_v12";
     const STARTUP_PLAYLIST_ID = "default-iptv-org-spa";
+    const MAX_RAW_STORAGE_CHARS = 350000;
 
     const DEFAULT_PLAYLISTS = [
       { id: "default-iptv-org-spa", name: "IPTV-ORG Español (SPA)", url: "https://iptv-org.github.io/iptv/languages/spa.m3u", raw: "" },
@@ -398,6 +413,8 @@
     const listsView = document.getElementById("listsView");
     const configView = document.getElementById("configView");
     const listsCards = document.getElementById("listsCards");
+    const listsToast = document.getElementById("listsToast");
+    const modalToast = document.getElementById("modalToast");
     const channelListEl = document.getElementById("channelList");
 
     const playlistSelect = document.getElementById("playlistSelect");
@@ -437,16 +454,67 @@
     let hls = null;
     let hideOverlayTimer = null;
     let hideFailed = false;
+    let selectSeq = 0;
     const failedUrls = new Map();
+    const rawCache = new Map();
+
+    function showToast(msg, isErr = false) {
+      listsToast.textContent = msg;
+      listsToast.classList.toggle("err", isErr);
+      listsToast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => listsToast.classList.remove("show"), 3600);
+    }
+
+    function showModalToast(msg) {
+      modalToast.textContent = msg;
+      modalToast.classList.add("err", "show");
+    }
+
+    function readStorage(key) {
+      for (const store of [localStorage, sessionStorage]) {
+        try {
+          const v = store.getItem(key);
+          if (v !== null) return v;
+        } catch {}
+      }
+      try {
+        const bag = JSON.parse(window.name || "{}");
+        return bag[key] ?? null;
+      } catch {
+        return null;
+      }
+    }
+
+    function writeStorage(key, value) {
+      let ok = false;
+      for (const store of [localStorage, sessionStorage]) {
+        try {
+          store.setItem(key, value);
+          ok = true;
+        } catch {}
+      }
+      try {
+        const bag = JSON.parse(window.name || "{}");
+        bag[key] = value;
+        window.name = JSON.stringify(bag);
+        ok = true;
+      } catch {}
+      return ok;
+    }
 
     function loadPlaylists() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-        playlists = Array.isArray(saved) && saved.length ? saved : structuredClone(DEFAULT_PLAYLISTS);
+        const rawSaved = readStorage(STORAGE_KEY);
+        const saved = rawSaved ? JSON.parse(rawSaved) : null;
+        playlists = Array.isArray(saved) && saved.length ? saved : DEFAULT_PLAYLISTS.map(p => ({ ...p }));
       } catch {
-        playlists = structuredClone(DEFAULT_PLAYLISTS);
+        playlists = DEFAULT_PLAYLISTS.map(p => ({ ...p }));
       }
-      const savedActive = localStorage.getItem(ACTIVE_KEY);
+      for (const p of playlists) {
+        if (p.raw) rawCache.set(p.id, p.raw);
+      }
+      const savedActive = readStorage(ACTIVE_KEY);
       if (savedActive && playlists.some(p => p.id === savedActive)) {
         activePlaylistId = savedActive;
       } else if (playlists.some(p => p.id === STARTUP_PLAYLIST_ID)) {
@@ -457,8 +525,14 @@
     }
 
     function savePlaylists() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(playlists));
-      localStorage.setItem(ACTIVE_KEY, activePlaylistId);
+      const compact = playlists.map(p => {
+        const cachedRaw = rawCache.get(p.id) ?? p.raw ?? "";
+        const keepRaw = p.url ? (cachedRaw.length <= MAX_RAW_STORAGE_CHARS ? cachedRaw : "") : cachedRaw;
+        return { id: p.id, name: p.name, url: p.url || "", raw: keepRaw };
+      });
+      const saved = writeStorage(STORAGE_KEY, JSON.stringify(compact));
+      writeStorage(ACTIVE_KEY, activePlaylistId);
+      if (!saved) showToast("Aviso: almacenamiento limitado, lista activa en sesión.", true);
     }
 
     function parsePlaylist(raw) {
@@ -484,58 +558,82 @@
       return parsed;
     }
 
-    async function fetchTextWithFallback(url) {
+    async function fetchWithTimeout(url, ms = 9000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
       try {
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url, { cache: "no-store", signal: ctrl.signal });
         if (!res.ok) throw new Error("HTTP " + res.status);
         return await res.text();
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    async function fetchTextWithFallback(url) {
+      try {
+        return await fetchWithTimeout(url, 8000);
       } catch {
         const proxy = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
-        const res2 = await fetch(proxy, { cache: "no-store" });
-        if (!res2.ok) throw new Error("Proxy HTTP " + res2.status);
-        return await res2.text();
+        return await fetchWithTimeout(proxy, 10000);
       }
     }
 
     async function ensurePlaylistContent(pl, force = false) {
-      if (!force && pl.raw && pl.raw.trim()) return pl.raw;
-      if (!pl.url) return pl.raw || "";
+      const mem = rawCache.get(pl.id);
+      if (!force && mem && mem.trim()) return mem;
+      if (!force && pl.raw && pl.raw.trim()) {
+        rawCache.set(pl.id, pl.raw);
+        return pl.raw;
+      }
+      if (!pl.url) return mem || pl.raw || "";
       try {
         const text = await fetchTextWithFallback(pl.url);
-        pl.raw = text;
+        rawCache.set(pl.id, text);
+        pl.raw = text.length <= MAX_RAW_STORAGE_CHARS ? text : "";
         savePlaylists();
         return text;
       } catch {
-        return pl.raw || "";
+        return mem || pl.raw || "";
       }
     }
 
     function renderListsManager() {
       listsCards.innerHTML = "";
       playlists.forEach(pl => {
-        const count = parsePlaylist(pl.raw).length;
+        const raw = rawCache.get(pl.id) ?? pl.raw ?? "";
+        const count = parsePlaylist(raw).length;
         const card = document.createElement("div");
         card.className = "list-card" + (pl.id === activePlaylistId ? " active" : "");
         card.innerHTML = `
           <div style="min-width:0;flex:1;">
             <div class="name">${pl.name}</div>
-            <div class="sub">${count ? `${count} canales` : "Enlace"}</div>
+            <div class="sub">${count ? `${count} canales` : (pl.url ? "Enlace remoto" : "Local")}</div>
           </div>
           <div class="list-actions">
             <button type="button" class="primary use-btn">Usar</button>
             <button type="button" class="danger del-btn">Eliminar</button>
           </div>
         `;
-        card.querySelector(".use-btn").addEventListener("click", async () => {
-          await selectPlaylist(pl.id);
-          openTab("current");
-        });
-        card.querySelector(".del-btn").addEventListener("click", () => {
-          if (playlists.length <= 1) return;
-          playlists = playlists.filter(x => x.id !== pl.id);
-          if (activePlaylistId === pl.id) activePlaylistId = playlists[0].id;
+        card.querySelector(".use-btn").addEventListener("click", () => {
+          activePlaylistId = pl.id;
           savePlaylists();
           renderPlaylistDropdowns();
+          openTab("current");
+          selectPlaylist(pl.id);
+        });
+        card.querySelector(".del-btn").addEventListener("click", () => {
+          playlists = playlists.filter(x => x.id !== pl.id);
+          rawCache.delete(pl.id);
+          if (!playlists.length) {
+            playlists = [{ id: "custom-empty", name: "Lista vacía", url: "", raw: "" }];
+          }
+          if (activePlaylistId === pl.id || !playlists.some(x => x.id === activePlaylistId)) {
+            activePlaylistId = playlists[0].id;
+          }
+          savePlaylists();
+          renderPlaylistDropdowns();
+          showToast(`Lista eliminada: ${pl.name}`);
           selectPlaylist(activePlaylistId);
         });
         listsCards.appendChild(card);
@@ -544,7 +642,8 @@
 
     function renderPlaylistDropdowns() {
       const html = playlists.map(p => {
-        const count = parsePlaylist(p.raw).length;
+        const raw = rawCache.get(p.id) ?? p.raw ?? "";
+        const count = parsePlaylist(raw).length;
         const label = count ? `${p.name} (${count})` : p.name;
         const sel = p.id === activePlaylistId ? " selected" : "";
         return `<option value="${p.id}"${sel}>${label}</option>`;
@@ -555,7 +654,6 @@
     }
 
     function populateGroups() {
-      const prev = groupSelect.value;
       const groups = [...new Set(channels.map(c => c.group))].sort((a, b) => a.localeCompare(b));
       groupSelect.innerHTML = `<option value="ALL">Todas (${channels.length})</option>`;
       for (const g of groups) {
@@ -564,7 +662,7 @@
         opt.textContent = g;
         groupSelect.appendChild(opt);
       }
-      if ([...groupSelect.options].some(o => o.value === prev)) groupSelect.value = prev;
+      groupSelect.value = "ALL";
     }
 
     function getFilteredChannels() {
@@ -590,7 +688,7 @@
 
       channelListEl.innerHTML = "";
       if (!filtered.length) {
-        channelListEl.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;">Sin canales para este filtro.</div>`;
+        channelListEl.innerHTML = `<div style="padding:14px;color:var(--muted);font-size:13px;">Sin canales cargados o bloqueados por red/CORS.</div>`;
         return;
       }
 
@@ -674,18 +772,28 @@
     }
 
     async function selectPlaylist(id, force = false) {
+      const seq = ++selectSeq;
       const pl = playlists.find(p => p.id === id) || playlists[0];
       if (!pl) return;
       activePlaylistId = pl.id;
       activeChannelIndex = -1;
-      savePlaylists();
-      renderPlaylistDropdowns();
+      searchInput.value = "";
+      writeStorage(ACTIVE_KEY, activePlaylistId);
 
-      const raw = await ensurePlaylistContent(pl, force);
-      channels = parsePlaylist(raw);
+      const cached = rawCache.get(pl.id) ?? pl.raw ?? "";
+      channels = parsePlaylist(cached);
       renderPlaylistDropdowns();
       populateGroups();
       renderChannels();
+
+      if (pl.url && (force || !cached.trim())) {
+        const raw = await ensurePlaylistContent(pl, force);
+        if (seq !== selectSeq) return;
+        channels = parsePlaylist(raw);
+        renderPlaylistDropdowns();
+        populateGroups();
+        renderChannels();
+      }
     }
 
     function openTab(tab) {
@@ -739,7 +847,11 @@
       renderChannels();
     });
 
-    listsRefreshBtn.addEventListener("click", () => selectPlaylist(activePlaylistId, true));
+    listsRefreshBtn.addEventListener("click", async () => {
+      showToast("Recargando lista...");
+      await selectPlaylist(activePlaylistId, true);
+      showToast("Lista actualizada.");
+    });
 
     playerWrap.addEventListener("mousemove", bumpOverlay);
     playerWrap.addEventListener("touchstart", bumpOverlay, { passive: true });
@@ -759,7 +871,10 @@
     nextChannelBtn.addEventListener("click", () => playChannel(activeChannelIndex + 1));
 
     function openAddModal() {
-      newListName.value = ""; newListUrl.value = ""; newListRaw.value = "";
+      newListName.value = "";
+      newListUrl.value = "";
+      newListRaw.value = "";
+      modalToast.classList.remove("show");
       addModal.classList.add("open");
     }
     openAddModalBtn.addEventListener("click", openAddModal);
@@ -767,34 +882,45 @@
     closeModalBtn.addEventListener("click", () => addModal.classList.remove("open"));
     addModal.addEventListener("click", e => { if (e.target === addModal) addModal.classList.remove("open"); });
 
-    restoreDefaultsBtn.addEventListener("click", () => {
+    restoreDefaultsBtn.addEventListener("click", async () => {
       const ids = new Set(playlists.map(p => p.id));
-      for (const def of DEFAULT_PLAYLISTS) if (!ids.has(def.id)) playlists.unshift(structuredClone(def));
+      for (const def of DEFAULT_PLAYLISTS) if (!ids.has(def.id)) playlists.unshift({ ...def });
       activePlaylistId = STARTUP_PLAYLIST_ID;
       savePlaylists();
-      selectPlaylist(activePlaylistId);
+      await selectPlaylist(activePlaylistId);
       openTab("lists");
+      showToast("Listas por defecto restauradas.");
     });
 
     saveListBtn.addEventListener("click", async () => {
       const name = newListName.value.trim() || `Lista ${playlists.length + 1}`;
       const url = newListUrl.value.trim();
       const raw = newListRaw.value.trim();
-      if (!raw && !url) return;
+      if (!raw && !url) {
+        showModalToast("Pega un enlace M3U o el contenido de la lista.");
+        return;
+      }
 
       const id = "custom-" + Date.now();
       const nueva = { id, name, url, raw };
       playlists.push(nueva);
+      if (raw) rawCache.set(id, raw);
       activePlaylistId = id;
       savePlaylists();
       renderPlaylistDropdowns();
       addModal.classList.remove("open");
+      openTab("lists");
+      showToast(`Guardada: ${name}`);
 
       if (!raw && url) {
         try {
-          nueva.raw = await fetchTextWithFallback(url);
+          const text = await fetchTextWithFallback(url);
+          rawCache.set(id, text);
+          nueva.raw = text.length <= MAX_RAW_STORAGE_CHARS ? text : "";
           savePlaylists();
-        } catch {}
+        } catch {
+          showToast("Guardada, pero el enlace tardó o pidió proxy.", true);
+        }
       }
       await selectPlaylist(id);
     });
